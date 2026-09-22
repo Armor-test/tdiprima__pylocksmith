@@ -1,6 +1,7 @@
 # pylocksmith 🔐 🐍
 
-A runnable cookbook of Python security libraries. Every script is self-contained,
+A runnable cookbook of Python security libraries, using the currently maintained
+choice for each job (nh3 not bleach, sqids not hashids, cryptography.x509 not pyOpenSSL). Every script is self-contained,
 prints what it does, and shows the failure path (wrong key, expired token, tampered data).
 
 ```bash
@@ -15,6 +16,7 @@ uv run pytest                       # verify they all still work
 | Need | Library | Example |
 |---|---|---|
 | Keep secrets out of code (typed config) | `python-decouple` | [`secrets_mgmt/decouple_config.py`](src/secrets_mgmt/decouple_config.py) |
+| Typed, validated settings (new projects) | `pydantic-settings` | [`secrets_mgmt/pydantic_settings_config.py`](src/secrets_mgmt/pydantic_settings_config.py) |
 | Load a `.env` file into the environment | `python-dotenv` | [`secrets_mgmt/dotenv_loader.py`](src/secrets_mgmt/dotenv_loader.py) |
 | Fetch secrets from HashiCorp Vault | `hvac` | [`secrets_mgmt/vault_client.py`](src/secrets_mgmt/vault_client.py) |
 | Store user passwords | `argon2-cffi` | [`passwords/argon2_cffi.py`](src/passwords/argon2_cffi.py) |
@@ -29,8 +31,8 @@ uv run pytest                       # verify they all still work
 | Sign data so tampering is detected | `itsdangerous` | [`tokens/itsdangerous_sign.py`](src/tokens/itsdangerous_sign.py) |
 | Password-reset / email-confirm links that expire | `itsdangerous` | [`tokens/itsdangerous_expiring.py`](src/tokens/itsdangerous_expiring.py) |
 | Stateless auth tokens between services | `pyjwt` | [`tokens/pyjwt.py`](src/tokens/pyjwt.py) |
-| Hide sequential IDs in URLs | `hashids` | [`tokens/hashids_obfuscate.py`](src/tokens/hashids_obfuscate.py) |
-| Sanitize user HTML (XSS) | `bleach` | [`web/bleach_sanitize.py`](src/web/bleach_sanitize.py) |
+| Hide sequential IDs in URLs | `sqids` | [`tokens/sqids_obfuscate.py`](src/tokens/sqids_obfuscate.py) |
+| Sanitize user HTML (XSS) | `nh3` | [`web/nh3_sanitize.py`](src/web/nh3_sanitize.py) |
 | Add HSTS / CSP / X-Frame-Options headers | `secure` | [`web/secure_headers_wsgi.py`](src/web/secure_headers_wsgi.py) |
 | Generate / parse X.509 certificates | `cryptography.x509` | [`tls/self_signed_cert.py`](src/tls/self_signed_cert.py) |
 | Scan code for security bugs | `bandit` | [`scanning/bandit_scan.py`](src/scanning/bandit_scan.py) |
@@ -51,14 +53,15 @@ truncates at 72 bytes and is not memory-hard.
 and Python-only (Flask sessions, reset links). JWT is the cross-language standard
 for service-to-service auth. On JWT decode always pass `algorithms=[...]`.
 
-**decouple vs dotenv.** `dotenv` just loads a file into `os.environ`.
-`decouple` adds typing, defaults, and a strict "fail if missing" mode.
+**pydantic-settings vs decouple vs dotenv.** `dotenv` just loads a file into `os.environ`.
+`decouple` adds casting and defaults. `pydantic-settings` gives a validated Settings
+class with nested models and `SecretStr`; use it for new projects.
 
 **cryptography vs pycryptodome.** `cryptography` is the maintained default and what
 most of the ecosystem depends on. Use `pycryptodome` if you already have it or need
 an algorithm the other lacks.
 
-**hashids is not security.** Anyone with the salt reverses it. It stops casual
+**sqids is not security.** Anyone with the alphabet reverses it. It stops casual
 enumeration only; authorization still needs a real check.
 
 ## Running
