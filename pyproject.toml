@@ -19,7 +19,6 @@ dependencies = [
     "pycryptodome>=3.23.0",
     "pyjwt>=2.9.0",
     "pynacl>=1.6.0",
-    "pyopenssl>=25.3.0",
     "python-decouple>=3.8",
     "python-dotenv>=1.2.1",
     "python-gnupg>=0.5.5",

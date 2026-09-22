@@ -1,32 +1,53 @@
 """
-Generates a self-signed X.509 certificate, dumps to PEM, reloads and inspects it.
-Demonstrates low-level SSL/TLS cert handling with pyOpenSSL.
+cryptography.x509: generate a self-signed certificate, serialize to PEM, load and inspect it.
+
+Use for: local dev TLS, internal CAs, tests. In production get certs from an ACME client (Let's Encrypt) or your org's CA.
+Note: pyOpenSSL's `crypto` module is deprecated; this is the maintained API it now wraps.
 """
 
-from OpenSSL import crypto
+import datetime
 
-# Generate private key
-private_key = crypto.PKey()
-private_key.generate_key(crypto.TYPE_RSA, 2048)
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID
 
-# Create self-signed cert
-cert = crypto.X509()
-cert.get_subject().CN = "example.secureapp.com"
-cert.get_subject().O = "Secure App Inc"
-cert.set_serial_number(12345)
-cert.gmtime_adj_notBefore(0)
-cert.gmtime_adj_notAfter(365 * 24 * 60 * 60)  # 1 year
-cert.set_issuer(cert.get_subject())
-cert.set_pubkey(private_key)
-cert.sign(private_key, "sha256")
+# Modern default: P-256 EC key (smaller and faster than RSA-2048)
+private_key = ec.generate_private_key(ec.SECP256R1())
 
-# Dump to PEM string
-cert_pem = crypto.dump_certificate(crypto.FILETYPE_PEM, cert).decode()
-key_pem = crypto.dump_privatekey(crypto.FILETYPE_PEM, private_key).decode()
+subject = issuer = x509.Name(
+    [
+        x509.NameAttribute(NameOID.COMMON_NAME, "example.secureapp.com"),
+        x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Secure App Inc"),
+    ]
+)
+now = datetime.datetime.now(datetime.UTC)
 
-# Load back from PEM
-loaded_cert = crypto.load_certificate(crypto.FILETYPE_PEM, cert_pem)
+cert = (
+    x509.CertificateBuilder()
+    .subject_name(subject)
+    .issuer_name(issuer)
+    .public_key(private_key.public_key())
+    .serial_number(x509.random_serial_number())
+    .not_valid_before(now)
+    .not_valid_after(now + datetime.timedelta(days=365))
+    .add_extension(x509.SubjectAlternativeName([x509.DNSName("example.secureapp.com")]), critical=False)
+    .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+    .sign(private_key, hashes.SHA256())
+)
 
-print("Certificate Common Name (CN):", loaded_cert.get_subject().CN)
-print("Issuer:", loaded_cert.get_issuer().CN)
-print("Cert PEM preview:\n", cert_pem[:200], "...")
+cert_pem = cert.public_bytes(serialization.Encoding.PEM)
+key_pem = private_key.private_bytes(
+    serialization.Encoding.PEM,
+    serialization.PrivateFormat.PKCS8,
+    serialization.NoEncryption(),  # use BestAvailableEncryption(b"pw") for on-disk keys
+)
+
+# Load back and inspect
+loaded = x509.load_pem_x509_certificate(cert_pem)
+print("Subject CN:", loaded.subject.get_attributes_for_oid(NameOID.COMMON_NAME)[0].value)
+print("Issuer:", loaded.issuer.rfc4514_string())
+print("SANs:", loaded.extensions.get_extension_for_class(x509.SubjectAlternativeName).value.get_values_for_type(x509.DNSName))
+print("Valid until:", loaded.not_valid_after_utc)
+print("Fingerprint (SHA-256):", loaded.fingerprint(hashes.SHA256()).hex())
+print("Cert PEM preview:\n", cert_pem.decode()[:120], "...")

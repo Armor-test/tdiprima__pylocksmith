@@ -32,7 +32,7 @@ uv run pytest                       # verify they all still work
 | Hide sequential IDs in URLs | `hashids` | [`tokens/hashids_obfuscate.py`](src/tokens/hashids_obfuscate.py) |
 | Sanitize user HTML (XSS) | `bleach` | [`web/bleach_sanitize.py`](src/web/bleach_sanitize.py) |
 | Add HSTS / CSP / X-Frame-Options headers | `secure` | [`web/secure_headers_wsgi.py`](src/web/secure_headers_wsgi.py) |
-| Generate / parse X.509 certificates | `pyopenssl` | [`tls/self_signed_cert.py`](src/tls/self_signed_cert.py) |
+| Generate / parse X.509 certificates | `cryptography.x509` | [`tls/self_signed_cert.py`](src/tls/self_signed_cert.py) |
 | Scan code for security bugs | `bandit` | [`scanning/bandit_scan.py`](src/scanning/bandit_scan.py) |
 
 ## Picking between look-alikes
