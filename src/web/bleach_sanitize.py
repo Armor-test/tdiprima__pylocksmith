@@ -1,5 +1,9 @@
-# Use Bleach when sanitizing user-generated HTML content to prevent XSS attacks by removing or escaping malicious tags and scripts.
+"""
+bleach: sanitize user-supplied HTML to prevent XSS.
 
+Use for: rendering user content (comments, bios) as HTML. Whitelist tags; never blacklist.
+Note: bleach is deprecated upstream; nh3 is the recommended successor with the same idea.
+"""
 import bleach
 from icecream import ic
 

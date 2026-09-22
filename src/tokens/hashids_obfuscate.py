@@ -1,5 +1,9 @@
-# Use Hashids when you need to obscure integer IDs in URLs or public-facing data to prevent enumeration attacks, without full encryption.
+"""
+hashids: reversible obfuscation of integer IDs for URLs.
 
+Use for: hiding sequential IDs (/orders/7 -> /orders/aBcD3e) to deter enumeration.
+NOT security: anyone with the salt decodes it. Use a real token for authorization.
+"""
 from hashids import Hashids
 from icecream import ic
 

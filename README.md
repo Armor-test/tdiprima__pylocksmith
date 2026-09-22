@@ -1,66 +1,76 @@
 # pylocksmith 🔐 🐍
-## Security Libraries We Love
 
-### 1. `python-decouple` 🌿
+A runnable cookbook of Python security libraries. Every script is self-contained,
+prints what it does, and shows the failure path (wrong key, expired token, tampered data).
 
-**What it does:** Keeps secrets *outta your code*.  
-Instead of hard-coding API keys or passwords, you toss them in a `.env` file, and `decouple` cleanly loads them.  
-→ Think: ".env whisperer" — super useful for keeping your repo squeaky clean & not leaking creds.
+```bash
+uv sync
+uv run src/symmetric/fernet.py      # run any single example
+./run_all.sh                        # run every example
+uv run pytest                       # verify they all still work
+```
 
-### 2. `itsdangerous` 💥
+## I need to... → use this
 
-**What it does:** Signs data so you can tell if it's been tampered with.  
-You give it a value (like a token), it gives you back a signed version. Later, you can check if that value's still legit.  
-→ Flask uses this under the hood for secure cookies 👀.
+| Need | Library | Example |
+|---|---|---|
+| Keep secrets out of code (typed config) | `python-decouple` | [`secrets_mgmt/decouple_config.py`](src/secrets_mgmt/decouple_config.py) |
+| Load a `.env` file into the environment | `python-dotenv` | [`secrets_mgmt/dotenv_loader.py`](src/secrets_mgmt/dotenv_loader.py) |
+| Fetch secrets from HashiCorp Vault | `hvac` | [`secrets_mgmt/vault_client.py`](src/secrets_mgmt/vault_client.py) |
+| Store user passwords | `argon2-cffi` | [`passwords/argon2_cffi.py`](src/passwords/argon2_cffi.py) |
+| Store passwords with bcrypt | `bcrypt` | [`passwords/bcrypt_direct.py`](src/passwords/bcrypt_direct.py) |
+| Verify legacy hashes via one API | `passlib` | [`passwords/passlib_argon2.py`](src/passwords/passlib_argon2.py) |
+| Encrypt a blob with one key, no fuss | `cryptography` (Fernet) | [`symmetric/fernet.py`](src/symmetric/fernet.py) |
+| Raw AES-GCM with associated data | `cryptography` | [`symmetric/aes_gcm_cryptography.py`](src/symmetric/aes_gcm_cryptography.py) |
+| Raw AES-GCM, pycryptodome flavor | `pycryptodome` | [`symmetric/aes_gcm_pycryptodome.py`](src/symmetric/aes_gcm_pycryptodome.py) |
+| Encrypt for someone else's public key | `pynacl` | [`asymmetric/nacl_box.py`](src/asymmetric/nacl_box.py) |
+| Interop with GPG/PGP keys and tools | `python-gnupg` | [`asymmetric/gnupg_encrypt.py`](src/asymmetric/gnupg_encrypt.py) |
+| Generate an API key / session ID | stdlib `secrets` | [`tokens/secrets_token.py`](src/tokens/secrets_token.py) |
+| Sign data so tampering is detected | `itsdangerous` | [`tokens/itsdangerous_sign.py`](src/tokens/itsdangerous_sign.py) |
+| Password-reset / email-confirm links that expire | `itsdangerous` | [`tokens/itsdangerous_expiring.py`](src/tokens/itsdangerous_expiring.py) |
+| Stateless auth tokens between services | `pyjwt` | [`tokens/pyjwt.py`](src/tokens/pyjwt.py) |
+| Hide sequential IDs in URLs | `hashids` | [`tokens/hashids_obfuscate.py`](src/tokens/hashids_obfuscate.py) |
+| Sanitize user HTML (XSS) | `bleach` | [`web/bleach_sanitize.py`](src/web/bleach_sanitize.py) |
+| Add HSTS / CSP / X-Frame-Options headers | `secure` | [`web/secure_headers_wsgi.py`](src/web/secure_headers_wsgi.py) |
+| Generate / parse X.509 certificates | `pyopenssl` | [`tls/self_signed_cert.py`](src/tls/self_signed_cert.py) |
+| Scan code for security bugs | `bandit` | [`scanning/bandit_scan.py`](src/scanning/bandit_scan.py) |
 
-### 3. `bandit` 🕵️‍♂️
+## Picking between look-alikes
 
-**What it does:** Scans your code for common security oopsies.  
-Like "hey, you accidentally left `eval()` here," or "this password handling looks sus."  
-→ Basically a static analysis security guard that never sleeps.
+**Fernet vs AES-GCM vs NaCl SecretBox.** All are authenticated symmetric encryption.
+Fernet handles the IV and versioning for you; use it unless you need interop with a
+specific format. AES-GCM is the wire-standard primitive (TLS, JWE). NaCl is the
+"can't misuse it" option with a smaller API.
 
-### 4. `secure` 🛡️
+**argon2-cffi vs passlib vs bcrypt.** For new code use `argon2-cffi` directly.
+`passlib` is useful for verifying old hashes during a migration, but it has been
+unmaintained since 2020 and breaks with `bcrypt>=4.1`. Plain `bcrypt` is fine but
+truncates at 72 bytes and is not memory-hard.
 
-**What it does:** Makes security headers easy-peasy for web apps.  
-You can quickly set things like `Content-Security-Policy`, `X-Frame-Options`, etc. without memorizing the RFC jungle.  
-→ Think of it as "best practice headers on autopilot."
+**itsdangerous vs PyJWT.** Both sign, neither encrypts. `itsdangerous` is simpler
+and Python-only (Flask sessions, reset links). JWT is the cross-language standard
+for service-to-service auth. On JWT decode always pass `algorithms=[...]`.
 
-### 5. `pycryptodome` 🔐
+**decouple vs dotenv.** `dotenv` just loads a file into `os.environ`.
+`decouple` adds typing, defaults, and a strict "fail if missing" mode.
 
-**What it does:** Gives you all the low-level crypto building blocks.  
-AES, RSA, hashing, random number generation — all the classics.  
-→ Kinda like the Swiss Army knife of cryptography if you wanna build secure systems yourself.
+**cryptography vs pycryptodome.** `cryptography` is the maintained default and what
+most of the ecosystem depends on. Use `pycryptodome` if you already have it or need
+an algorithm the other lacks.
 
-### 6. `pynacl` 🧂
+**hashids is not security.** Anyone with the salt reverses it. It stops casual
+enumeration only; authorization still needs a real check.
 
-**What it does:** Wraps the **NaCl (salt)** crypto library for Python.  
-Gives you high-level, modern cryptography — like public-key encryption, digital signatures, secure messaging — without needing a PhD to use it.  
-→ More "modern crypto toolkit" than `pycryptodome`, and it's battle-tested.
+## Running
 
-### 7. `passlib` 🔑
+- Examples that need nothing external: everything except the three below.
+- `secrets_mgmt/vault_client.py` uses `VAULT_ADDR`/`VAULT_TOKEN`; without a reachable Vault it says so and exits 0.
+- `asymmetric/gnupg_encrypt.py` needs the `gpg` binary; it generates a throwaway key in a temp keyring.
+- `web/secure_headers_wsgi.py` is a server: `cd src/web && uv run gunicorn secure_headers_wsgi:app`, then `curl -I localhost:8000`.
+- `secrets_mgmt/decouple_config.py` needs `SECRET_KEY` set: `export SECRET_KEY=x` or copy `.env_sample` to `src/secrets_mgmt/.env`.
 
-**What it does:** Makes password hashing stupid simple.  
-You can hash, verify, and upgrade password storage securely. Supports bcrypt, scrypt, argon2, etc.  
-→ Basically "don't roll your own password system," this library's got you.
+## Lint for security
 
-### 8. `python-gnupg` ✉️
-
-**What it does:** Lets you use **GPG/PGP encryption** from Python.  
-Encrypt files, sign messages, manage keys — all using the GnuPG backend.  
-→ Think: "old school, super-trusty email/file encryption but automated through Python."
-
----
-
-## More Scripts
-- `secure_message_encryption.py`: Fernet symmetric encryption/decryption.
-- `secure_password_hashing_passlib.py`: Bcrypt password hashing/verification.
-- `generate_secure_token.py`: Cryptographically secure URL-safe tokens.
-- `argon2_password_hashing.py`: Argon2 password hashing/verification.
-- `create_expiring_tokens.py`: Signed, time-limited tokens.
-- `jwt_token_handling.py`: JWT creation and verification.
-- `security_code_scan_bandit.py`: Static analysis scan with vuln demo.
-- `certificate_handling.py`: Generate and parse self-signed cert.
-- `vault_secrets_client.py`: HashiCorp Vault client initialization.
-- `environment_secrets_loader.py`: Load/override secrets from .env.
-
-<br>
+```bash
+uv run bandit -r src
+```

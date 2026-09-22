@@ -1,5 +1,9 @@
-# Simple web app with security headers - protects against common attacks!
-# To run: Use a WSGI server like gunicorn: uv run gunicorn secure_wsgi_app:app
+"""
+secure: add hardened HTTP response headers (HSTS, CSP, X-Frame-Options, ...) to any WSGI app.
+
+Use for: any web app. Run: uv run gunicorn secure_headers_wsgi:app  (from this directory)
+Check: curl -I http://127.0.0.1:8000
+"""
 
 from secure import Secure
 

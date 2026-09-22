@@ -1,5 +1,9 @@
-# Easy public-key encryption - send secret messages that only the right person can read!
+"""
+PyNaCl Box: authenticated public-key encryption (Curve25519 + XSalsa20-Poly1305).
 
+Use for: messages between two parties who exchange public keys. Prefer over hand-rolled RSA.
+See also nacl.secret.SecretBox for symmetric and nacl.signing for signatures.
+"""
 from icecream import ic
 from nacl.public import Box, PrivateKey
 
